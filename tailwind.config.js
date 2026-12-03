@@ -9,6 +9,8 @@ export default {
         knight: { DEFAULT: '#74b08d', dim: '#3f6b53', deep: '#1c3326' },
         knave: { DEFAULT: '#cf7171', dim: '#7a4040', deep: '#3a1d1f' },
         gold: { DEFAULT: '#d6ad5c', dim: '#8a6f3a', deep: '#33291a' },
+        /** Refined palette used by the cinematic introduction. */
+        cine: { night: '#10131C', slate: '#202634', ivory: '#F0EBDD', sage: '#A5C7B4', rose: '#D18B91', gold: '#C6A86A' },
       },
       fontFamily: {
         display: ['Fraunces', 'Georgia', 'serif'],

@@ -33,9 +33,12 @@ npm run fallbacks    # regenerate the verified fallback-puzzle pool
 New players get a short guided onboarding; returning players (anyone with saved progress,
 statistics or the older `seen-tutorial` flag) go straight to the home screen.
 
-1. **Animated introduction** (~8 s, CSS + SVG): Knights vs Knaves → revealing shows a statement,
-   not an identity → a one-step deduction → the goal. Skip, replay, or step through; with reduced
-   motion it never auto-advances and shows each scene's final frame.
+1. **Cinematic introduction**: five player-paced screens (the characters → statements → following
+   the logic → the grid rule → your turn). Nothing advances on its own: Back / Next (or the arrow
+   keys), Skip introduction (or Escape), a 01/05 counter and progress bar. Each screen plays its
+   own entrance once and then waits; with reduced motion every screen appears in its final state.
+   *Let's play* opens the mini-puzzle; *Skip* opens the three-step How to Play.
+   Screens live in `src/components/onboarding/intro/scenes/`, one file each.
 2. **How to Play in three steps** (Read → Deduce → Mark), each with a small visual.
 3. **Interactive mini-puzzle**: four two-character examples, each proven to have exactly one
    answer by `src/onboarding/__tests__`. Feedback, hints, reset, another example, replayed
@@ -68,7 +71,7 @@ src/hooks/             useGame, useDailyPuzzle, useStatistics, useSettings, useO
 src/utils/             storage (LocalStorage), dateUtils, statistics reducer, shareResults
 src/components/        Header, GameGrid, CharacterCell, CharacterAvatar (SVG), CluePanel,
                        IdentitySelector, GameControls, MistakeIndicator, modals, Home/Game screens,
-                       onboarding/ (IntroAnimation, TutorialPuzzle, FirstGameGuide)
+                       onboarding/ (intro/IntroExperience + scenes, TutorialPuzzle, FirstGameGuide)
 ```
 
 ### Key design decisions

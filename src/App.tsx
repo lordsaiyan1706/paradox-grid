@@ -3,7 +3,7 @@ import { GameScreen } from './components/GameScreen';
 import { Header } from './components/Header';
 import { HomeScreen } from './components/HomeScreen';
 import { HowToPlayModal } from './components/HowToPlayModal';
-import { IntroAnimation } from './components/onboarding/IntroAnimation';
+import { IntroExperience } from './components/onboarding/intro/IntroExperience';
 import { SettingsModal } from './components/SettingsModal';
 import { StatisticsModal } from './components/StatisticsModal';
 import { getPracticePuzzle } from './engine/dailyPuzzle';
@@ -40,6 +40,8 @@ export default function App() {
   const [modal, setModal] = useState<ModalName>(() => (progress.introSeen && !progress.tutorialDone ? 'help' : null));
   const [helpOnboarding, setHelpOnboarding] = useState(() => !progress.tutorialDone);
   const [helpAfterIntro, setHelpAfterIntro] = useState(false);
+  /** Page How to Play opens on: 0 = the three steps, 3 = the interactive mini-puzzle. */
+  const [helpPage, setHelpPage] = useState(0);
   const { settings, update } = useSettings();
   const { stats, record, reset } = useStatistics();
   const daily = useDailyPuzzle();
@@ -60,17 +62,31 @@ export default function App() {
     setModal(null);
   }, [modal, helpOnboarding, updateProgress]);
 
-  const finishIntro = useCallback(() => {
-    updateProgress({ introSeen: true });
-    setIntroOpen(false);
-    if (!progress.tutorialDone) {
-      setHelpOnboarding(true);
-      setModal('help');
-    } else if (helpAfterIntro) {
-      setModal('help');
-    }
-    setHelpAfterIntro(false);
-  }, [updateProgress, progress.tutorialDone, helpAfterIntro]);
+  /**
+   * "Let's play" goes straight to the interactive mini-puzzle (the introduction
+   * already covered the three steps). "Skip" lands on the three-step summary for
+   * first-time players, or back where a returning player came from.
+   */
+  const finishIntro = useCallback(
+    (how: 'play' | 'skip') => {
+      updateProgress({ introSeen: true });
+      setIntroOpen(false);
+      if (how === 'play') {
+        setHelpOnboarding(!progress.tutorialDone);
+        setHelpPage(3);
+        setModal('help');
+      } else if (!progress.tutorialDone) {
+        setHelpOnboarding(true);
+        setHelpPage(0);
+        setModal('help');
+      } else if (helpAfterIntro) {
+        setHelpPage(0);
+        setModal('help');
+      }
+      setHelpAfterIntro(false);
+    },
+    [updateProgress, progress.tutorialDone, helpAfterIntro],
+  );
 
   const replayIntro = useCallback(
     (fromHelp: boolean) => {
@@ -83,6 +99,7 @@ export default function App() {
 
   const openHelp = useCallback(() => {
     setHelpOnboarding(!progress.tutorialDone);
+    setHelpPage(0);
     setModal('help');
   }, [progress.tutorialDone]);
 
@@ -170,6 +187,7 @@ export default function App() {
         open={modal === 'help'}
         onClose={closeModal}
         onboarding={helpOnboarding}
+        initialPage={helpPage}
         onReplayIntro={() => replayIntro(true)}
         onTutorialSolved={() => updateProgress({ tutorialDone: true })}
         onStartFirstGame={startFirstGame}
@@ -184,12 +202,13 @@ export default function App() {
         onReplayIntro={() => replayIntro(false)}
         onReplayTutorial={() => {
           setHelpOnboarding(false);
+          setHelpPage(3);
           setModal('help');
         }}
         tipsEnabled={!progress.guideDone}
         onReplayTips={() => updateProgress({ guideDone: false })}
       />
-      <IntroAnimation open={introOpen} reduceMotion={settings.reduceMotion} onSkip={finishIntro} onContinue={finishIntro} />
+      <IntroExperience open={introOpen} reduceMotion={settings.reduceMotion} onSkip={() => finishIntro('skip')} onContinue={() => finishIntro('play')} />
     </div>
   );
 }
