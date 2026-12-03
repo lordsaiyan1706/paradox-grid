@@ -3,12 +3,14 @@ import { GameScreen } from './components/GameScreen';
 import { Header } from './components/Header';
 import { HomeScreen } from './components/HomeScreen';
 import { HowToPlayModal } from './components/HowToPlayModal';
+import { IntroAnimation } from './components/onboarding/IntroAnimation';
 import { SettingsModal } from './components/SettingsModal';
 import { StatisticsModal } from './components/StatisticsModal';
 import { getPracticePuzzle } from './engine/dailyPuzzle';
 import type { GameState } from './engine/gameLogic';
 import type { Difficulty } from './engine/types';
 import { useDailyPuzzle } from './hooks/useDailyPuzzle';
+import { useOnboarding } from './hooks/useOnboarding';
 import { useSettings } from './hooks/useSettings';
 import { useStatistics } from './hooks/useStatistics';
 import { formatNumber } from './utils/dateUtils';
@@ -32,7 +34,12 @@ const randomSeed = () => {
 
 export default function App() {
   const [view, setView] = useState<View>('home');
-  const [modal, setModal] = useState<ModalName>(() => (load(KEYS.seenTutorial, false) ? null : 'help'));
+  const { progress, update: updateProgress } = useOnboarding();
+  // First visit: introduction → How to Play (guided) → first puzzle with tips.
+  const [introOpen, setIntroOpen] = useState(() => !progress.introSeen);
+  const [modal, setModal] = useState<ModalName>(() => (progress.introSeen && !progress.tutorialDone ? 'help' : null));
+  const [helpOnboarding, setHelpOnboarding] = useState(() => !progress.tutorialDone);
+  const [helpAfterIntro, setHelpAfterIntro] = useState(false);
   const { settings, update } = useSettings();
   const { stats, record, reset } = useStatistics();
   const daily = useDailyPuzzle();
@@ -44,9 +51,40 @@ export default function App() {
   }, [settings.reduceMotion]);
 
   const closeModal = useCallback(() => {
-    if (modal === 'help') save(KEYS.seenTutorial, true);
+    if (modal === 'help') {
+      save(KEYS.seenTutorial, true);
+      // Closing the guided tutorial counts as skipping it: never force it again.
+      if (helpOnboarding) updateProgress({ tutorialDone: true });
+      setHelpOnboarding(false);
+    }
     setModal(null);
-  }, [modal]);
+  }, [modal, helpOnboarding, updateProgress]);
+
+  const finishIntro = useCallback(() => {
+    updateProgress({ introSeen: true });
+    setIntroOpen(false);
+    if (!progress.tutorialDone) {
+      setHelpOnboarding(true);
+      setModal('help');
+    } else if (helpAfterIntro) {
+      setModal('help');
+    }
+    setHelpAfterIntro(false);
+  }, [updateProgress, progress.tutorialDone, helpAfterIntro]);
+
+  const replayIntro = useCallback(
+    (fromHelp: boolean) => {
+      setHelpAfterIntro(fromHelp && !helpOnboarding);
+      setModal(null);
+      setIntroOpen(true);
+    },
+    [helpOnboarding],
+  );
+
+  const openHelp = useCallback(() => {
+    setHelpOnboarding(!progress.tutorialDone);
+    setModal('help');
+  }, [progress.tutorialDone]);
 
   const startPractice = (difficulty: Difficulty) => {
     const ref = { seed: randomSeed(), difficulty };
@@ -54,6 +92,16 @@ export default function App() {
     setPracticeRef(ref);
     setView('practice');
   };
+
+  const startFirstGame = () => {
+    updateProgress({ tutorialDone: true });
+    save(KEYS.seenTutorial, true);
+    setHelpOnboarding(false);
+    setModal(null);
+    startPractice('easy');
+  };
+
+  const guideProps = { guided: !progress.guideDone, onGuideDone: () => updateProgress({ guideDone: true }) };
 
   const dailyMeta = useMemo(() => ({ dateKey: daily.dateKey, dailyNumber: daily.number }), [daily.dateKey, daily.number]);
   const dailyState = view === 'home' ? load<GameState | null>(KEYS.dailyGame(daily.dateKey), null) : null;
@@ -71,7 +119,7 @@ export default function App() {
       <Header
         subtitle={subtitle}
         onHome={view === 'home' ? undefined : () => setView('home')}
-        onHelp={() => setModal('help')}
+        onHelp={openHelp}
         onStats={() => setModal('stats')}
         onSettings={() => setModal('settings')}
       />
@@ -85,7 +133,7 @@ export default function App() {
           onDaily={() => setView('daily')}
           onPractice={startPractice}
           onContinuePractice={() => setView('practice')}
-          onHelp={() => setModal('help')}
+          onHelp={openHelp}
           onStats={() => setModal('stats')}
         />
       )}
@@ -99,7 +147,8 @@ export default function App() {
           meta={dailyMeta}
           settings={settings}
           onFinish={record}
-          modalOpen={modal !== null}
+          modalOpen={modal !== null || introOpen}
+          {...guideProps}
         />
       )}
 
@@ -112,13 +161,35 @@ export default function App() {
           settings={settings}
           onFinish={record}
           onNewPuzzle={() => startPractice(practiceRef!.difficulty)}
-          modalOpen={modal !== null}
+          modalOpen={modal !== null || introOpen}
+          {...guideProps}
         />
       )}
 
-      <HowToPlayModal open={modal === 'help'} onClose={closeModal} />
+      <HowToPlayModal
+        open={modal === 'help'}
+        onClose={closeModal}
+        onboarding={helpOnboarding}
+        onReplayIntro={() => replayIntro(true)}
+        onTutorialSolved={() => updateProgress({ tutorialDone: true })}
+        onStartFirstGame={startFirstGame}
+      />
       <StatisticsModal open={modal === 'stats'} onClose={closeModal} stats={stats} />
-      <SettingsModal open={modal === 'settings'} onClose={closeModal} settings={settings} onChange={update} onResetStats={reset} />
+      <SettingsModal
+        open={modal === 'settings'}
+        onClose={closeModal}
+        settings={settings}
+        onChange={update}
+        onResetStats={reset}
+        onReplayIntro={() => replayIntro(false)}
+        onReplayTutorial={() => {
+          setHelpOnboarding(false);
+          setModal('help');
+        }}
+        tipsEnabled={!progress.guideDone}
+        onReplayTips={() => updateProgress({ guideDone: false })}
+      />
+      <IntroAnimation open={introOpen} reduceMotion={settings.reduceMotion} onSkip={finishIntro} onContinue={finishIntro} />
     </div>
   );
 }

@@ -24,9 +24,27 @@ npm run fallbacks    # regenerate the verified fallback-puzzle pool
 - Every row and column has exactly two of each.
 - Two statements start revealed; reveal more by clicking a character (costs score, never identity).
 - Mark identities with the tool bar, the clue panel, or the keyboard (arrows, `K`, `N`, `U`, `R`, `Enter`).
-- **Check Board** confirms correct marks; any wrong mark costs one of three mistakes. Unmarked cells are never penalised.
+- **Check my answers** confirms correct marks; any wrong mark costs one of three mistakes. Unmarked cells are never penalised.
 - Progressive hints (direction → where to look → full argument) come from the solver's actual next step.
 - Daily challenge (same for everyone, date-seeded) and unlimited practice at three difficulties.
+
+## First-time players
+
+New players get a short guided onboarding; returning players (anyone with saved progress,
+statistics or the older `seen-tutorial` flag) go straight to the home screen.
+
+1. **Animated introduction** (~8 s, CSS + SVG): Knights vs Knaves → revealing shows a statement,
+   not an identity → a one-step deduction → the goal. Skip, replay, or step through; with reduced
+   motion it never auto-advances and shows each scene's final frame.
+2. **How to Play in three steps** (Read → Deduce → Mark), each with a small visual.
+3. **Interactive mini-puzzle**: four two-character examples, each proven to have exactly one
+   answer by `src/onboarding/__tests__`. Feedback, hints, reset, another example, replayed
+   explanation. Fully local: never touches stats, mistakes or daily progress.
+4. **First-game tips**: one dismissible tip at a time (reveal → read → mark → check → first
+   confirmed deduction), spotlighting the relevant cell or control.
+
+Progress is stored under `paradox-grid:onboarding`. Settings can replay the introduction, the
+tutorial, or the first-game tips.
 
 ## Architecture
 
@@ -45,10 +63,12 @@ src/engine/            pure TypeScript, no React
   hintGenerator.ts     3-level hints from real deduction steps
   gameLogic.ts         pure game-state reducer: reveal / mark / check / win / lose / score
   dailyPuzzle.ts, explain.ts, bulkValidation.ts, fallbackPuzzles.ts (generated)
-src/hooks/             useGame, useDailyPuzzle, useStatistics, useSettings
+src/onboarding/        tutorial examples + onboarding / first-game-guide state (pure, tested)
+src/hooks/             useGame, useDailyPuzzle, useStatistics, useSettings, useOnboarding
 src/utils/             storage (LocalStorage), dateUtils, statistics reducer, shareResults
 src/components/        Header, GameGrid, CharacterCell, CharacterAvatar (SVG), CluePanel,
-                       IdentitySelector, GameControls, MistakeIndicator, modals, Home/Game screens
+                       IdentitySelector, GameControls, MistakeIndicator, modals, Home/Game screens,
+                       onboarding/ (IntroAnimation, TutorialPuzzle, FirstGameGuide)
 ```
 
 ### Key design decisions

@@ -8,7 +8,9 @@ export const KEYS = {
   practicePuzzle: 'practice-puzzle',
   dailyGame: (dateKey: string) => `daily-game:${dateKey}`,
   dailyPuzzle: (dateKey: string) => `daily-puzzle:${dateKey}`,
+  /** Legacy flag from before guided onboarding; still written so older builds stay quiet. */
   seenTutorial: 'seen-tutorial',
+  onboarding: 'onboarding',
 };
 
 export function load<T>(key: string, fallback: T): T {
