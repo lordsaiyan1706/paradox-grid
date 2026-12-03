@@ -23,6 +23,10 @@ export interface CellView {
   /** Celebrate (victory wave). */
   celebrate: boolean;
   checkSeq: number;
+  /** First-game guidance points at this cell. */
+  spotlight?: boolean;
+  /** What a tap would do with the current tool (shown faintly on hover). */
+  preview?: 'reveal' | 'K' | 'N' | null;
 }
 
 export function MarkIcon({ mark, className = 'h-4 w-4' }: { mark: Mark; className?: string }) {
@@ -63,7 +67,9 @@ export function CharacterCell({ cell, onClick }: { cell: CellView; onClick: (i: 
         cell.wrong ? 'animate-shake border-knave' : '',
         cell.justConfirmed || cell.celebrate ? 'animate-glow' : '',
         cell.truth !== null && missed ? 'opacity-90' : '',
+        cell.spotlight ? 'guide-spot' : '',
       ].join(' ')}
+      data-guide-active={cell.spotlight || undefined}
     >
       {/* coordinate */}
       <span className="absolute left-1.5 top-1 font-mono text-[10px] font-medium tracking-wide text-paper-mute sm:left-2 sm:top-1.5 sm:text-[11px]">
@@ -77,9 +83,13 @@ export function CharacterCell({ cell, onClick }: { cell: CellView; onClick: (i: 
             <Lock className="h-2.5 w-2.5 opacity-70" />
             <MarkIcon mark={cell.mark} className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           </span>
-        ) : (
+        ) : shown ? (
           <MarkIcon mark={shown} className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-        )}
+        ) : cell.preview === 'K' || cell.preview === 'N' ? (
+          <span className={`block opacity-0 transition-opacity group-hover:opacity-60 ${cell.preview === 'K' ? 'text-knight' : 'text-knave'}`}>
+            <MarkIcon mark={cell.preview} className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+          </span>
+        ) : null}
       </span>
 
       <CharacterAvatar
@@ -91,10 +101,16 @@ export function CharacterCell({ cell, onClick }: { cell: CellView; onClick: (i: 
       />
 
       {/* revealed-statement indicator */}
-      {cell.revealed && (
+      {cell.revealed ? (
         <span className="absolute bottom-1 left-1 rounded-md bg-gold/15 p-0.5 text-gold sm:bottom-1.5 sm:left-1.5">
           <MessageSquareQuote className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
         </span>
+      ) : (
+        cell.preview === 'reveal' && (
+          <span className="absolute bottom-1 left-1 rounded-md p-0.5 text-gold opacity-0 transition-opacity group-hover:opacity-70 sm:bottom-1.5 sm:left-1.5">
+            <MessageSquareQuote className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+          </span>
+        )
       )}
 
       {/* game-over: player had this one wrong or blank */}

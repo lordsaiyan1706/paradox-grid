@@ -46,11 +46,63 @@
   }
 }
 
+/* ---------------------------------------------------------------------------
+   Onboarding: introduction scenes, tutorial and first-game spotlight.
+   Every animation uses fill-mode `both`, so with reduced motion (durations and
+   delays collapsed below) each element simply appears in its final state.
+--------------------------------------------------------------------------- */
+@keyframes pg-enter {
+  from { opacity: 0; transform: scale(0.92) translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pg-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pg-bubble {
+  from { opacity: 0; transform: translateY(6px) scale(0.85); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pg-draw {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes pg-stamp {
+  0% { opacity: 0; transform: scale(1.25); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes pg-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes pg-spot {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(214, 173, 92, 0.85), 0 0 0 6px rgba(214, 173, 92, 0.12); }
+  50% { box-shadow: 0 0 0 2px rgba(214, 173, 92, 1), 0 0 0 9px rgba(214, 173, 92, 0.22); }
+}
+@keyframes pg-success {
+  0% { box-shadow: 0 0 0 0 rgba(116, 176, 141, 0); }
+  35% { box-shadow: 0 0 0 4px rgba(116, 176, 141, 0.5); }
+  100% { box-shadow: 0 0 0 0 rgba(116, 176, 141, 0); }
+}
+
+.pg-enter { animation: pg-enter 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.pg-fade { animation: pg-fade 0.45s ease-out both; }
+.pg-bubble { animation: pg-bubble 0.45s cubic-bezier(0.2, 0.8, 0.3, 1.15) both; transform-origin: 18px 100%; }
+.pg-draw { stroke-dasharray: 100; animation: pg-draw 0.55s ease-out both; }
+.pg-stamp { animation: pg-stamp 0.32s ease-out both; }
+.pg-fill { animation: pg-fill linear both; transform-origin: left; }
+.pg-success { animation: pg-success 1.2s ease-out both; }
+.guide-spot {
+  border-radius: 0.875rem;
+  animation: pg-spot 1.8s ease-in-out infinite;
+}
+
 .reduce-motion *,
 .reduce-motion *::before,
 .reduce-motion *::after {
   animation-duration: 0.001ms !important;
   animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important;
 }
 
@@ -60,6 +112,7 @@
   *::after {
     animation-duration: 0.001ms !important;
     animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
 }

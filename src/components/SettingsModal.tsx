@@ -1,3 +1,4 @@
+import { Clapperboard, GraduationCap, Lightbulb } from 'lucide-react';
 import { useState } from 'react';
 import type { Settings } from '../hooks/useSettings';
 import { Modal } from './Modal';
@@ -21,12 +22,21 @@ export function SettingsModal({
   settings,
   onChange,
   onResetStats,
+  onReplayIntro,
+  onReplayTutorial,
+  onReplayTips,
+  tipsEnabled,
 }: {
   open: boolean;
   onClose: () => void;
   settings: Settings;
   onChange: (p: Partial<Settings>) => void;
   onResetStats: () => void;
+  onReplayIntro: () => void;
+  onReplayTutorial: () => void;
+  onReplayTips: () => void;
+  /** First-game tips are still pending. */
+  tipsEnabled: boolean;
 }) {
   const [confirming, setConfirming] = useState(false);
   return (
@@ -40,6 +50,21 @@ export function SettingsModal({
           onChange={(v) => onChange({ confirmReveal: v })}
         />
         <Toggle label="Reduce motion" desc="Turn off board animations." checked={settings.reduceMotion} onChange={(v) => onChange({ reduceMotion: v })} />
+      </div>
+      <div className="mt-2 border-t border-ink-700 pt-4">
+        <div className="label mb-2">Learning</div>
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" className="btn-ghost" onClick={onReplayIntro}>
+            <Clapperboard className="h-4 w-4 text-gold" /> Replay introduction
+          </button>
+          <button type="button" className="btn-ghost" onClick={onReplayTutorial}>
+            <GraduationCap className="h-4 w-4 text-gold" /> Replay tutorial
+          </button>
+        </div>
+        <button type="button" className="btn-ghost mt-2 w-full text-paper-dim" onClick={onReplayTips} disabled={tipsEnabled}>
+          <Lightbulb className="h-4 w-4 text-gold" />
+          {tipsEnabled ? 'Tips will show in your next game' : 'Show first-game tips again'}
+        </button>
       </div>
       <div className="mt-4 border-t border-ink-700 pt-4">
         {confirming ? (

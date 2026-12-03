@@ -1,6 +1,6 @@
 import { Clock, Eye, Trophy } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { cluesRevealed, pendingMarks, type GameMode } from '../engine/gameLogic';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { cluesRevealed, pendingMarks, type GameMode, type GameState } from '../engine/gameLogic';
 import { coord } from '../engine/grid';
 import { hashString } from '../engine/seededRandom';
 import type { Puzzle } from '../engine/types';
@@ -15,6 +15,17 @@ import { GameControls, ToolBar, type Tool } from './GameControls';
 import { GameGrid } from './GameGrid';
 import { HintModal } from './HintModal';
 import { MistakeIndicator } from './MistakeIndicator';
+import { FirstGameGuide } from './onboarding/FirstGameGuide';
+import { acknowledgeGuide, advanceGuide, startGuide, type GuideSnapshot, type GuideState } from '../onboarding/onboardingState';
+
+const guideSnapshot = (s: GameState): GuideSnapshot => ({
+  status: s.status,
+  revealedCount: cluesRevealed(s),
+  pendingCount: pendingMarks(s).length,
+  confirmedCount: s.confirmed.filter(Boolean).length,
+  checkSeq: s.lastCheck?.seq ?? 0,
+  lastCheckConfirmed: s.lastCheck?.newlyConfirmed.length ?? 0,
+});
 
 interface Props {
   puzzle: Puzzle;
@@ -26,9 +37,13 @@ interface Props {
   onNewPuzzle?: () => void;
   /** True while any app-level modal is open (keyboard shortcuts pause). */
   modalOpen: boolean;
+  /** Show first-game contextual tips. */
+  guided?: boolean;
+  /** Tips finished or dismissed. */
+  onGuideDone?: () => void;
 }
 
-export function GameScreen({ puzzle, mode, storageKey, meta, settings, onFinish, onNewPuzzle, modalOpen }: Props) {
+export function GameScreen({ puzzle, mode, storageKey, meta, settings, onFinish, onNewPuzzle, modalOpen, guided = false, onGuideDone }: Props) {
   const { state, reveal, mark, check, hint, hintLevel, advanceHint, score } = useGame({ puzzle, mode, storageKey, meta, onFinish });
   const [selected, setSelected] = useState<number | null>(puzzle.initialRevealed[0] ?? null);
   const [tool, setTool] = useState<Tool>('inspect');
@@ -53,6 +68,39 @@ export function GameScreen({ puzzle, mode, storageKey, meta, settings, onFinish,
     const t = window.setTimeout(() => setResultOpen(true), state.status === 'won' ? 1300 : 700);
     return () => window.clearTimeout(t);
   }, [state.status, endedHere]);
+
+  // ---- First-game guidance -------------------------------------------------
+  const [guide, setGuide] = useState<GuideState | null>(() => (guided ? startGuide(guideSnapshot(state)) : null));
+  useEffect(() => {
+    setGuide((g) => (g ? advanceGuide(g, guideSnapshot(state)) : g));
+  }, [state]);
+  const guideStage = guide?.stage ?? 'done';
+  const onGuideDoneRef = useRef(onGuideDone);
+  onGuideDoneRef.current = onGuideDone;
+  useEffect(() => {
+    if (guide && guideStage === 'done') onGuideDoneRef.current?.();
+  }, [guide, guideStage]);
+  useEffect(() => {
+    if (guideStage === 'reveal') setTool('inspect');
+    if (guideStage === 'reveal' || guideStage === 'done' || guideStage === 'great') return;
+    // Bring the highlighted control into view (the clue panel sits below the grid on phones).
+    const id = window.requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLElement>('[data-guide-active]');
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      if (r.top < 64 || r.bottom > window.innerHeight - 180) {
+        const still = settings.reduceMotion || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        el.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+      }
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [guideStage, settings.reduceMotion]);
+  /** A hidden character worth revealing first: one the opening statements talk about. */
+  const guideCell = useMemo(() => {
+    const hidden = (i: number) => !puzzle.initialRevealed.includes(i);
+    for (const r of puzzle.initialRevealed) for (const t of puzzle.statements[r].refs) if (hidden(t)) return t;
+    return Array.from({ length: 16 }, (_, i) => i).find(hidden) ?? 0;
+  }, [puzzle]);
 
   const variants = useMemo(() => Array.from({ length: 16 }, (_, i) => hashString(`${puzzle.id}:${i}`) % 8), [puzzle.id]);
 
@@ -120,6 +168,16 @@ export function GameScreen({ puzzle, mode, storageKey, meta, settings, onFinish,
     truth: state.status === 'lost' ? (puzzle.solution[i] === 1 ? 'K' : 'N') : null,
     celebrate: state.status === 'won' && endedHere,
     checkSeq: lc?.seq ?? 0,
+    spotlight: guideStage === 'reveal' && i === guideCell && !state.revealed[i],
+    preview: over
+      ? null
+      : tool === 'inspect'
+        ? !state.revealed[i] && !settings.confirmReveal
+          ? 'reveal'
+          : null
+        : (tool === 'K' || tool === 'N') && !state.marks[i] && !state.confirmed[i]
+          ? tool
+          : null,
   }));
 
   let feedback: { tone: 'good' | 'bad' | 'neutral'; text: string } | null = null;
@@ -137,7 +195,7 @@ export function GameScreen({ puzzle, mode, storageKey, meta, settings, onFinish,
   }
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 pb-12 pt-4 sm:px-6 sm:pt-6">
+    <main className={`mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6 sm:pt-6 ${guideStage !== 'done' ? 'pb-48 lg:pb-12' : 'pb-12'}`}>
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-10">
         <section className="flex flex-col gap-3">
           <div className="mx-auto flex w-full max-w-[520px] items-center justify-between gap-3 rounded-xl border border-ink-700 bg-ink-850 px-3.5 py-2.5 text-sm">
@@ -158,6 +216,12 @@ export function GameScreen({ puzzle, mode, storageKey, meta, settings, onFinish,
         </section>
 
         <aside className="mx-auto mt-4 flex w-full max-w-[520px] flex-col gap-3 lg:mt-0">
+          <FirstGameGuide
+            stage={guideStage}
+            retry={!!guide?.retry}
+            onNext={() => setGuide((g) => (g ? acknowledgeGuide(g) : g))}
+            onSkip={() => setGuide((g) => (g ? { ...g, stage: 'done' } : g))}
+          />
           {over ? (
             <button type="button" className="btn-primary" onClick={() => setResultOpen(true)}>
               <Trophy className="h-4 w-4" /> {state.status === 'won' ? 'View results' : 'View solution & explanations'}
@@ -169,6 +233,7 @@ export function GameScreen({ puzzle, mode, storageKey, meta, settings, onFinish,
               canCheck={pending > 0}
               disabled={over}
               pendingCount={pending}
+              spotlightCheck={guideStage === 'check'}
             />
           )}
           <div aria-live="polite" className="min-h-[1.25rem]">
@@ -185,7 +250,7 @@ export function GameScreen({ puzzle, mode, storageKey, meta, settings, onFinish,
             )}
             {!feedback && !over && (
               <p className="px-1 text-[13px] text-paper-mute">
-                Mark characters, then check the board. Unmarked cells are never penalised.
+                Mark the characters you’ve worked out, then check your answers. Unmarked characters are never penalised.
               </p>
             )}
           </div>
@@ -197,6 +262,7 @@ export function GameScreen({ puzzle, mode, storageKey, meta, settings, onFinish,
             onReveal={reveal}
             onMark={mark}
             onSelect={setSelected}
+            spotlight={guideStage === 'read' ? 'statement' : guideStage === 'mark' ? 'identity' : null}
           />
         </aside>
       </div>

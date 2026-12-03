@@ -14,9 +14,11 @@ interface Props {
   onReveal: (i: number) => void;
   onMark: (i: number, m: Mark) => void;
   onSelect: (i: number) => void;
+  /** First-game guidance: which part of the panel to highlight. */
+  spotlight?: 'statement' | 'identity' | null;
 }
 
-export function CluePanel({ puzzle, state, selected, variants, onReveal, onMark, onSelect }: Props) {
+export function CluePanel({ puzzle, state, selected, variants, onReveal, onMark, onSelect, spotlight = null }: Props) {
   const over = state.status !== 'playing';
   const revealedList = state.revealOrder.filter((i) => state.revealed[i]);
 
@@ -45,7 +47,12 @@ export function CluePanel({ puzzle, state, selected, variants, onReveal, onMark,
           </div>
 
           {state.revealed[selected] || over ? (
-            <blockquote className="relative rounded-xl border border-gold/40 bg-gold-deep/60 px-4 py-3.5 font-display text-[17px] leading-snug text-paper">
+            <blockquote
+              className={`relative rounded-xl border border-gold/40 bg-gold-deep/60 px-4 py-3.5 font-display text-[17px] leading-snug text-paper ${
+                spotlight === 'statement' ? 'guide-spot' : ''
+              }`}
+              data-guide-active={spotlight === 'statement' || undefined}
+            >
               <span className="absolute -top-2 left-3 bg-ink-850 px-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-gold">
                 Statement
               </span>
@@ -58,15 +65,18 @@ export function CluePanel({ puzzle, state, selected, variants, onReveal, onMark,
             </blockquote>
           ) : (
             <div className="rounded-xl border border-dashed border-ink-600 px-4 py-3.5">
-              <p className="mb-3 text-sm text-paper-dim">This character's statement is still hidden.</p>
+              <p className="mb-3 text-sm text-paper-dim">This character's statement is still hidden. Revealing it shows what they say, not who they are.</p>
               <button type="button" className="btn-gold w-full" disabled={over} onClick={() => onReveal(selected)}>
-                <Eye className="h-4 w-4" /> Reveal statement <span className="text-xs opacity-70">(+1 clue)</span>
+                <Eye className="h-4 w-4" /> Reveal their statement <span className="text-xs opacity-70">(+1 clue)</span>
               </button>
             </div>
           )}
 
-          <div className="mt-4">
-            <div className="label mb-2">Your deduction</div>
+          <div
+            className={`mt-4 ${spotlight === 'identity' ? 'guide-spot p-1.5' : ''}`}
+            data-guide-active={spotlight === 'identity' || undefined}
+          >
+            <div className="label mb-2">Your conclusion</div>
             <IdentitySelector
               value={state.marks[selected]}
               disabled={over || state.confirmed[selected]}
