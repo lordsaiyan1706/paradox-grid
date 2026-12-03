@@ -170,6 +170,7 @@ export function HowToPlayModal({
   open,
   onClose,
   onboarding = false,
+  initialPage = 0,
   onReplayIntro,
   onTutorialSolved,
   onStartFirstGame,
@@ -178,6 +179,8 @@ export function HowToPlayModal({
   onClose: () => void;
   /** First-time flow: ends with a "start my first puzzle" call to action. */
   onboarding?: boolean;
+  /** 0–2: the three steps; 3: the interactive mini-puzzle. */
+  initialPage?: number;
   onReplayIntro: () => void;
   onTutorialSolved: () => void;
   onStartFirstGame: () => void;
@@ -187,10 +190,10 @@ export function HowToPlayModal({
 
   useEffect(() => {
     if (open) {
-      setPage(0);
+      setPage(Math.min(Math.max(initialPage, 0), STEPS.length - 1));
       setSolved(false);
     }
-  }, [open]);
+  }, [open, initialPage]);
 
   const step = STEPS[page];
   const last = page === STEPS.length - 1;

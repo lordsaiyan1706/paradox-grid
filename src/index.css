@@ -85,6 +85,31 @@
   100% { box-shadow: 0 0 0 0 rgba(116, 176, 141, 0); }
 }
 
+/* Cinematic introduction: slower, deliberate reveals; screens change only on demand. */
+@keyframes intro-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes intro-pop {
+  from { opacity: 0; transform: scale(0.96) translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes intro-scene-in {
+  from { opacity: 0; transform: translateX(calc(var(--intro-dir, 1) * 28px)); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes intro-scene-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(calc(var(--intro-dir, 1) * -28px)); }
+}
+.intro-rise { animation: intro-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.intro-fade { animation: pg-fade 0.7s ease-out both; }
+.intro-pop { animation: intro-pop 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.intro-char { animation: pg-fade 0.16s linear both; }
+.intro-draw { stroke-dasharray: 100; animation: pg-draw 0.8s ease-in-out both; }
+.intro-scene-in { animation: intro-scene-in 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.intro-scene-out { animation: intro-scene-out 0.3s ease-in both; }
+
 .pg-enter { animation: pg-enter 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 .pg-fade { animation: pg-fade 0.45s ease-out both; }
 .pg-bubble { animation: pg-bubble 0.45s cubic-bezier(0.2, 0.8, 0.3, 1.15) both; transform-origin: 18px 100%; }
